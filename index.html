@@ -489,7 +489,7 @@
           <rect x="20" y="65" width="230" height="82" rx="14" fill="#131b3d" stroke="#3b82f6" stroke-width="2"/>
           <rect x="34" y="79" width="96" height="20" rx="10" fill="#2563eb"/>
           <text x="82" y="92" text-anchor="middle" fill="white" font-size="9.5" font-weight="700">ServiceRequest</text>
-          <text x="34" y="116" fill="#e2e8f0" font-size="12" font-weight="700" font-family="JetBrains Mono">ICAT-TI-202600000092</text>
+          <text x="34" y="116" fill="#e2e8f0" font-size="12" font-weight="700" font-family="JetBrains Mono">TESSERA-TI-202600000092</text>
           <text x="34" y="135" fill="#94a3b8" font-size="10">Owner: Requester (Full Visibility)</text>
 
           <!-- Flow arrows -->
@@ -501,14 +501,14 @@
           <rect x="360" y="16" width="235" height="68" rx="12" fill="#131b3d" stroke="#f59e0b" stroke-width="1.8"/>
           <rect x="374" y="27" width="76" height="18" rx="9" fill="#f59e0b"/>
           <text x="412" y="39" text-anchor="middle" fill="#090d24" font-size="9" font-weight="700">Assessment</text>
-          <text x="374" y="61" fill="#f8fafc" font-size="11" font-weight="600">ICA::ATFM::Network Team</text>
+          <text x="374" y="61" fill="#f8fafc" font-size="11" font-weight="600">Network Team</text>
           <text x="374" y="75" fill="#fcd34d" font-size="9" font-family="JetBrains Mono">Full Read Access to Master</text>
 
           <!-- Child 2: Security Assessment -->
           <rect x="360" y="128" width="235" height="68" rx="12" fill="#131b3d" stroke="#f59e0b" stroke-width="1.8"/>
           <rect x="374" y="139" width="76" height="18" rx="9" fill="#f59e0b"/>
           <text x="412" y="151" text-anchor="middle" fill="#090d24" font-size="9" font-weight="700">Assessment</text>
-          <text x="374" y="173" fill="#f8fafc" font-size="11" font-weight="600">ICA::ATFM::Security Team</text>
+          <text x="374" y="173" fill="#f8fafc" font-size="11" font-weight="600">Security Team</text>
           <text x="374" y="187" fill="#fcd34d" font-size="9" font-family="JetBrains Mono">Full Read Access to Master</text>
 
           <!-- Converge arrows -->
@@ -806,7 +806,7 @@
         </div>
 
         <div class="bg-[#060919] border border-slate-700/80 rounded-xl p-4 font-mono text-xs h-52 overflow-y-auto space-y-1.5" id="playbook-log">
-          <div class="text-slate-500">// Ready. Approved Ticket: ICAT-TI-202600000092 | Playbook: git://netops/firewall_rule_v3.yml</div>
+          <div class="text-slate-500">// Ready. Approved Ticket: TESSERA-TI-202600000092 | Playbook: git://netops/firewall_rule_v3.yml</div>
           <div class="text-slate-500">// Click "Run Pre-Tested Git Playbook" to simulate zero-typo automated execution.</div>
         </div>
       </div>
@@ -1468,12 +1468,12 @@ justification: Enable reporting read-replica`;
       log.innerHTML = '';
       const lines = [
         { t: 100, c: 'text-sky-300', msg: '[INIT] Fetching frozen playbook: git://netops/firewall_rule_v3.yml (commit 8f3a1c)' },
-        { t: 550, c: 'text-slate-300', msg: '[VARS] Injecting validated payload from ICAT-TI-202600000092' },
+        { t: 550, c: 'text-slate-300', msg: '[VARS] Injecting validated payload from TESSERA-TI-202600000092' },
         { t: 1000, c: 'text-indigo-300', msg: '       src=10.20.4.15/32  dst=10.80.12.50/32  port=5432/TCP  action=PERMIT' },
         { t: 1550, c: 'text-amber-300', msg: '[CHECK] Pre-change syntax & shadow-rule verification: PASS (0 conflicts)' },
         { t: 2150, c: 'text-sky-300', msg: '[APPLY] Pushing rule to SG-DC1 Core Firewall Cluster (fw-sg-01.prod)...' },
         { t: 2750, c: 'text-emerald-400', msg: '[OK] Commit complete. 0 typos. Drift check green.' },
-        { t: 3250, c: 'text-emerald-300 font-bold', msg: '[AUDIT] Closed-loop receipt attached back to Master Ticket ICAT-TI-202600000092 ✓' },
+        { t: 3250, c: 'text-emerald-300 font-bold', msg: '[AUDIT] Closed-loop receipt attached back to Master Ticket TESSERA-TI-202600000092 ✓' },
       ];
       lines.forEach(l => {
         setTimeout(() => {

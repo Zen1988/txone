@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tessera & Tessera One — Intent-Driven ITSM, Governance & Orchestration</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            midnight: '#090d24',
+            panel: '#0f1730',
+            card: '#131b3d',
+          },
+          animation: {
+            'pulse-slow': 'pulse 3.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'dash': 'dash 24s linear infinite',
+            'float': 'float 6s ease-in-out infinite',
+          },
+          keyframes: {
+            dash: {
+              '0%': { strokeDashoffset: '1000' },
+              '100%': { strokeDashoffset: '0' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-8px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Base dark indigo aesthetic matching Tessera workspace */
+    body {
+      background-color: #090d24;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% 10%, rgba(109, 40, 217, 0.16), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 85% 90%, rgba(37, 99, 235, 0.14), transparent 60%),
+        linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphic surfaces */
+    .glass {
+      background: rgba(19, 27, 61, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(129, 140, 248, 0.22);
+      box-shadow: 0 12px 40px rgba(2, 6, 23, 0.45);
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 48, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(99, 102, 241, 0.24);
+    }
+
+    .glow-btn {
+      background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 55%, #2563eb 100%);
+      box-shadow: 0 6px 24px rgba(79, 70, 229, 0.4);
+      transition: all 0.2s ease;
+    }
+    .glow-btn:hover {
+      box-shadow: 0 8px 30px rgba(99, 102, 241, 0.6);
+      transform: translateY(-1px);
+    }
+
+    /* Slide transition */
+    .chapter {
+      display: none;
+      animation: fadeSlideIn 0.35s ease-out forwards;
+    }
+    .chapter.active {
+      display: block;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Animated SVG connectors */
+    .flow-line {
+      stroke-dasharray: 7 7;
+      animation: dash 18s linear infinite;
+    }
+    .flow-line-fast {
+      stroke-dasharray: 6 6;
+      animation: dash 10s linear infinite;
+    }
+
+    /* Zoomable workflow viewport */
+    #workflow-viewport {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    #workflow-viewport:active {
+      cursor: grabbing;
+    }
+    .wf-node {
+      cursor: pointer;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .wf-node:hover rect.node-bg {
+      stroke: #818cf8;
+      stroke-width: 2.5;
+      filter: drop-shadow(0 0 12px rgba(99, 102, 241, 0.55));
+    }
+    .wf-node.selected rect.node-bg {
+      stroke: #38bdf8;
+      stroke-width: 3;
+      filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.65));
+    }
+
+    /* EOSL Update Pulse */
+    @keyframes eoslPulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); border-color: #34d399; }
+      70% { box-shadow: 0 0 0 12px rgba(52, 211, 153, 0); border-color: #34d399; }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+    .eosl-pulse {
+      animation: eoslPulse 1.1s ease-out;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #090d24; }
+    ::-webkit-scrollbar-thumb { background: #2e3b6e; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
+
+    /* Heat map cell highlight */
+    .matrix-cell {
+      transition: all 0.25s ease;
+    }
+    .matrix-cell.active-cell {
+      transform: scale(1.12);
+      z-index: 10;
+      box-shadow: 0 0 0 3px #f8fafc, 0 0 22px rgba(255, 255, 255, 0.65);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-indigo-500/40 selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-indigo-500/20 px-4 sm:px-6 py-3">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <!-- Brand Logo (Inline SVG Tessera Stack) -->
+      <button onclick="goToChapter(1)" class="flex items-center gap-3 text-left group shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-indigo-600 to-blue-500 p-[1.5px] shadow-lg shadow-indigo-500/30">
+          <div class="w-full h-full bg-[#090d24] rounded-[10px] flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3L21 8L12 13L3 8L12 3Z" fill="#ef4444" fill-opacity="0.9"/>
+              <path d="M3 12.5L12 17.5L21 12.5" stroke="#818cf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 16.5L12 21.5L21 16.5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+        <div class="hidden sm:block">
+          <div class="text-sm font-bold tracking-wide text-white flex items-center gap-2">
+            TESSERA <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-300 border border-indigo-400/30 font-mono">ONE</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Intent-Driven ITSM &amp; Orchestration</div>
+        </div>
+      </button>
+
+      <!-- Chapter Quick Progress Bar (Desktop) -->
+      <div class="hidden lg:flex items-center gap-1.5" id="top-chapter-dots"></div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <span id="chapter-counter" class="text-xs font-mono text-indigo-300 bg-indigo-950/70 border border-indigo-500/30 px-2.5 py-1.5 rounded-lg">
+          01 / 09
+        </span>
+        <button onclick="openModal('gh-modal')" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-600/40 flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-indigo-300" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          <span class="hidden sm:inline">GitHub Pages</span>
+        </button>
+        <button onclick="prevChapter()" class="p-2 rounded-lg bg-slate-800/70 hover:bg-indigo-600/40 border border-slate-600/40 text-slate-200 transition" title="Previous (Left Arrow)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button onclick="nextChapter()" class="p-2 rounded-lg glow-btn text-white" title="Next (Right Arrow)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+    <!-- Thin overall progress bar -->
+    <div class="w-full h-1 bg-slate-800/80 mt-2.5 rounded-full overflow-hidden">
+      <div id="progress-bar" class="h-full bg-gradient-to-r from-violet-500 via-indigo-500 to-sky-400 transition-all duration-300" style="width: 11.1%"></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 1: HERO & THE SHIFT (PROCESS-FIRST VS INTENT-FIRST)      -->
+    <!-- ================================================================ -->
+    <section id="chapter-1" class="chapter active space-y-6">
+      <!-- Hero Banner -->
+      <div class="glass rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-5 relative z-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Interactive Architecture Deck • Use ← → Keys to Navigate
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+              Keep ITIL behind the curtain.<br/>
+              <span class="bg-gradient-to-r from-violet-400 via-indigo-300 to-sky-400 bg-clip-text text-transparent">
+                Expose pure Intent.
+              </span>
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+              Legacy ITSM tools fail not because people are lazy, but because they are built <strong class="text-white">process-first</strong>—forcing engineers to guess ticket types, wrestle with Excel templates, and play blame games. <strong class="text-white">Tessera &amp; Tessera One</strong> flip the architecture into an intent-driven, math-governed, automated ecosystem.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="nextChapter()" class="glow-btn px-5 py-2.5 rounded-xl text-sm font-semibold text-white flex items-center gap-2">
+                Explore the Framework
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </button>
+              <button onclick="goToChapter(5)" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-800/80 hover:bg-slate-700/80 border border-indigo-400/30 text-indigo-200 transition flex items-center gap-2">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+                Jump to Zoomable Workflow
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Inline SVG Prism Transformation Graphic -->
+          <div class="lg:col-span-5 flex justify-center">
+            <svg viewBox="0 0 420 290" class="w-full max-w-md animate-float">
+              <defs>
+                <linearGradient id="prismGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#6d28d9" stop-opacity="0.9"/>
+                  <stop offset="50%" stop-color="#4f46e5" stop-opacity="0.85"/>
+                  <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.9"/>
+                </linearGradient>
+                <filter id="glowBlur" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="8" result="blur"/>
+                  <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                </filter>
+              </defs>
+              <!-- Left side: Chaotic Legacy Boxes -->
+              <g opacity="0.88">
+                <rect x="14" y="42" width="76" height="32" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="1.2" transform="rotate(-7 52 58)"/>
+                <text x="52" y="62" text-anchor="middle" fill="#fda4af" font-size="9" font-family="JetBrains Mono" transform="rotate(-7 52 58)">final_v4.xlsx</text>
+
+                <rect x="18" y="106" width="84" height="30" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2" transform="rotate(6 60 121)"/>
+                <text x="60" y="125" text-anchor="middle" fill="#fcd34d" font-size="9" font-family="JetBrains Mono" transform="rotate(6 60 121)">SR or INC?</text>
+
+                <rect x="12" y="170" width="86" height="32" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="1.2" transform="rotate(-4 55 186)"/>
+                <text x="55" y="190" text-anchor="middle" fill="#fda4af" font-size="9" font-family="JetBrains Mono" transform="rotate(-4 55 186)">Wrong Queue!</text>
+
+                <rect x="24" y="226" width="74" height="28" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2" transform="rotate(4 61 240)"/>
+                <text x="61" y="244" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="JetBrains Mono" transform="rotate(4 61 240)">Gut Risk?</text>
+              </g>
+
+              <!-- Incoming chaotic lines -->
+              <path d="M92 58 Q145 90 172 135" fill="none" stroke="#f43f5e" stroke-width="1.8" class="flow-line"/>
+              <path d="M104 122 Q138 135 170 142" fill="none" stroke="#f59e0b" stroke-width="1.8" class="flow-line"/>
+              <path d="M100 186 Q140 165 172 152" fill="none" stroke="#f43f5e" stroke-width="1.8" class="flow-line"/>
+              <path d="M98 240 Q145 200 175 162" fill="none" stroke="#94a3b8" stroke-width="1.5" class="flow-line"/>
+
+              <!-- Center Tessera Prism -->
+              <g filter="url(#glowBlur)">
+                <polygon points="210,72 268,176 152,176" fill="url(#prismGrad)" stroke="#c7d2fe" stroke-width="2"/>
+                <polygon points="210,94 246,162 174,162" fill="#090d24" fill-opacity="0.55"/>
+                <text x="210" y="148" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700" font-family="Inter">TESSERA</text>
+                <text x="210" y="160" text-anchor="middle" fill="#bae6fd" font-size="8" font-family="JetBrains Mono">INTENT CORE</text>
+              </g>
+
+              <!-- Outgoing clean parallel beams -->
+              <path d="M250 132 L308 66" fill="none" stroke="#38bdf8" stroke-width="2.2" class="flow-line-fast"/>
+              <path d="M258 145 L308 122" fill="none" stroke="#818cf8" stroke-width="2.2" class="flow-line-fast"/>
+              <path d="M262 158 L308 178" fill="none" stroke="#34d399" stroke-width="2.2" class="flow-line-fast"/>
+              <path d="M252 170 L308 234" fill="none" stroke="#a78bfa" stroke-width="2.2" class="flow-line-fast"/>
+
+              <!-- Right side: Clean Structured Outcomes -->
+              <g>
+                <rect x="308" y="48" width="98" height="34" rx="8" fill="#0f1730" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="357" y="69" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="600">JSON Payload</text>
+
+                <rect x="308" y="104" width="98" height="34" rx="8" fill="#0f1730" stroke="#818cf8" stroke-width="1.5"/>
+                <text x="357" y="125" text-anchor="middle" fill="#c7d2fe" font-size="9.5" font-weight="600">5×5 Risk Math</text>
+
+                <rect x="308" y="160" width="98" height="34" rx="8" fill="#0f1730" stroke="#34d399" stroke-width="1.5"/>
+                <text x="357" y="181" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="600">OGAL Policy</text>
+
+                <rect x="308" y="216" width="98" height="34" rx="8" fill="#0f1730" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="357" y="237" text-anchor="middle" fill="#ddd6fe" font-size="9.5" font-weight="600">Auto Playbook</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Comparison Toggle -->
+      <div class="glass rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-white">The Architectural Shift</h2>
+            <p class="text-sm text-slate-400">Toggle between how legacy tools trap users vs. how Tessera flips the front door.</p>
+          </div>
+          <div class="inline-flex bg-slate-900/90 p-1 rounded-xl border border-slate-700/60 self-start">
+            <button id="btn-legacy" onclick="toggleShift('legacy')" class="px-4 py-2 rounded-lg text-xs font-semibold transition bg-rose-500/20 text-rose-300 border border-rose-500/40">
+              Legacy: Process-First
+            </button>
+            <button id="btn-tessera" onclick="toggleShift('tessera')" class="px-4 py-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+              Tessera: Intent-First
+            </button>
+          </div>
+        </div>
+
+        <div id="shift-content" class="grid grid-cols-1 md:grid-cols-5 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 2: LIVE INTENT MATCHING (TODAY VS FUTURE AI)             -->
+    <!-- ================================================================ -->
+    <section id="chapter-2" class="chapter space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-mono text-indigo-400 uppercase tracking-wider">Chapter 02 • The Front Door</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Live Intent Matching: Today vs. Future AI</h2>
+          <p class="text-sm text-slate-400 mt-1">No guessing whether it's a Service Request, Change, or Incident. Just declare what you want to accomplish.</p>
+        </div>
+        <div class="inline-flex bg-slate-900/90 p-1 rounded-xl border border-indigo-500/30 self-start">
+          <button id="intent-mode-keyword" onclick="setIntentMode('keyword')" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">
+            Keyword Mode (Today)
+          </button>
+          <button id="intent-mode-ai" onclick="setIntentMode('ai')" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+            Semantic AI (Tomorrow)
+          </button>
+        </div>
+      </div>
+
+      <!-- Modeled directly after Tessera UI Screenshot -->
+      <div class="glass rounded-3xl p-6 sm:p-8 border border-indigo-400/30 space-y-6">
+        <div>
+          <p class="text-lg sm:text-xl font-bold text-white mb-3">What would you like to accomplish today?</p>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <input id="intent-search" type="text" value="firewall" oninput="runIntentSearch()"
+                class="w-full bg-[#090d24]/90 border border-indigo-400/50 focus:border-sky-400 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none shadow-inner"
+                placeholder="Type an intent (e.g., firewall, or describe your need)..." />
+              <button onclick="document.getElementById('intent-search').value=''; runIntentSearch();" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+            <button onclick="runIntentSearch()" class="glow-btn px-6 py-3 rounded-xl text-sm font-semibold text-white">Search</button>
+          </div>
+          <div id="intent-hints" class="flex flex-wrap gap-2 mt-3"></div>
+        </div>
+
+        <!-- Matching Services Output -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span id="intent-status-label">Matching services</span>
+            <span id="intent-engine-badge" class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-mono">Deterministic Index</span>
+          </div>
+          <div id="intent-results" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 3: DYNAMIC PAYLOAD & PRE-FLIGHT VALIDATION               -->
+    <!-- ================================================================ -->
+    <section id="chapter-3" class="chapter space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-mono text-indigo-400 uppercase tracking-wider">Chapter 03 • Goodbye Excel Attachments</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Dynamic Payload &amp; Pre-Flight Validation</h2>
+          <p class="text-sm text-slate-400 mt-1">Structured fields load dynamically based on the intent—catching typos and invalid CIDRs <em>before</em> infra ever sees it.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="fillBadPayload()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition">
+            Test Bad Input
+          </button>
+          <button onclick="fillGoodPayload()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition">
+            Fill Valid Example
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Dynamic Form -->
+        <div class="lg:col-span-7 glass rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-indigo-500/20 pb-3">
+            <div>
+              <div class="text-xs font-mono text-sky-400">INTENT PAYLOAD SCHEMA</div>
+              <div class="text-base font-bold text-white" id="payload-intent-title">Network::Firewall Policy::New/Modify</div>
+            </div>
+            <span id="overall-valid-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">All Checks Passed</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Project / App Code</label>
+              <input id="p-project" oninput="validatePayload()" value="CORE-PAY-2026" class="w-full bg-[#090d24] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono outline-none"/>
+              <div id="err-project" class="text-[11px] mt-1 h-4"></div>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Environment &amp; Location</label>
+              <select id="p-env" onchange="validatePayload()" class="w-full bg-[#090d24] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                <option value="Production - SG-DC1">Production — SG-DC1</option>
+                <option value="UAT - SG-DC2">UAT — SG-DC2</option>
+                <option value="Dev - Cloud VPC">Dev — Cloud VPC</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Source IP / CIDR</label>
+              <input id="p-src" oninput="validatePayload()" value="10.20.4.15/32" class="w-full bg-[#090d24] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono outline-none"/>
+              <div id="err-src" class="text-[11px] mt-1 h-4"></div>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Destination IP / CIDR</label>
+              <input id="p-dst" oninput="validatePayload()" value="10.80.12.50/32" class="w-full bg-[#090d24] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono outline-none"/>
+              <div id="err-dst" class="text-[11px] mt-1 h-4"></div>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Target Port (1–65535)</label>
+              <input id="p-port" oninput="validatePayload()" value="5432" class="w-full bg-[#090d24] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono outline-none"/>
+              <div id="err-port" class="text-[11px] mt-1 h-4"></div>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Protocol</label>
+              <select id="p-proto" onchange="validatePayload()" class="w-full bg-[#090d24] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono outline-none">
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="payload-submit-btn" onclick="goToChapter(4)" class="w-full glow-btn py-2.5 rounded-xl text-sm font-semibold text-white transition">
+            Submit Validated Intent → Spawn Assessment Tickets
+          </button>
+        </div>
+
+        <!-- Live Structured JSON Preview -->
+        <div class="lg:col-span-5 glass rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-mono text-indigo-300">STRUCTURED JSON PAYLOAD</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">Zero Excel</span>
+            </div>
+            <pre id="payload-json" class="bg-[#090d24] border border-indigo-500/25 rounded-xl p-4 text-xs font-mono text-sky-300 overflow-x-auto leading-relaxed"></pre>
+          </div>
+          <div class="mt-4 p-3 rounded-xl bg-indigo-950/50 border border-indigo-500/25 text-xs text-slate-300">
+            <strong class="text-white">Why this matters:</strong> Because the payload is validated JSON instead of an Excel attachment, Tessera can immediately run CMDB lookups, 5×5 risk math, and Ansible automation without any human re-typing.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 4: MASTER OWNERSHIP, PARALLEL CHILDREN & WEIGHTAGE       -->
+    <!-- ================================================================ -->
+    <section id="chapter-4" class="chapter space-y-6">
+      <div>
+        <span class="text-xs font-mono text-indigo-400 uppercase tracking-wider">Chapter 04 • Transparency &amp; Fair Accountability</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Master Ownership, Parallel Child Tickets &amp; Weightage</h2>
+        <p class="text-sm text-slate-400 mt-1">Requesters keep ownership of the Master Ticket for full visibility. Child tickets run in parallel with shared read-context and fair task weightage.</p>
+      </div>
+
+      <!-- Parallel Child Tickets Inline SVG -->
+      <div class="glass rounded-2xl p-5 sm:p-6 overflow-x-auto">
+        <svg viewBox="0 0 880 210" class="w-full min-w-[660px] h-auto">
+          <!-- Master Ticket -->
+          <rect x="20" y="65" width="230" height="82" rx="14" fill="#131b3d" stroke="#3b82f6" stroke-width="2"/>
+          <rect x="34" y="79" width="96" height="20" rx="10" fill="#2563eb"/>
+          <text x="82" y="92" text-anchor="middle" fill="white" font-size="9.5" font-weight="700">ServiceRequest</text>
+          <text x="34" y="116" fill="#e2e8f0" font-size="12" font-weight="700" font-family="JetBrains Mono">ICAT-TI-202600000092</text>
+          <text x="34" y="135" fill="#94a3b8" font-size="10">Owner: Requester (Full Visibility)</text>
+
+          <!-- Flow arrows -->
+          <path d="M250 106 L310 106 L310 48 L360 48" fill="none" stroke="#f59e0b" stroke-width="2" class="flow-line"/>
+          <path d="M250 106 L310 106 L310 162 L360 162" fill="none" stroke="#f59e0b" stroke-width="2" class="flow-line"/>
+          <text x="305" y="100" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="JetBrains Mono">PARALLEL</text>
+
+          <!-- Child 1: Network Assessment -->
+          <rect x="360" y="16" width="235" height="68" rx="12" fill="#131b3d" stroke="#f59e0b" stroke-width="1.8"/>
+          <rect x="374" y="27" width="76" height="18" rx="9" fill="#f59e0b"/>
+          <text x="412" y="39" text-anchor="middle" fill="#090d24" font-size="9" font-weight="700">Assessment</text>
+          <text x="374" y="61" fill="#f8fafc" font-size="11" font-weight="600">ICA::ATFM::Network Team</text>
+          <text x="374" y="75" fill="#fcd34d" font-size="9" font-family="JetBrains Mono">Full Read Access to Master</text>
+
+          <!-- Child 2: Security Assessment -->
+          <rect x="360" y="128" width="235" height="68" rx="12" fill="#131b3d" stroke="#f59e0b" stroke-width="1.8"/>
+          <rect x="374" y="139" width="76" height="18" rx="9" fill="#f59e0b"/>
+          <text x="412" y="151" text-anchor="middle" fill="#090d24" font-size="9" font-weight="700">Assessment</text>
+          <text x="374" y="173" fill="#f8fafc" font-size="11" font-weight="600">ICA::ATFM::Security Team</text>
+          <text x="374" y="187" fill="#fcd34d" font-size="9" font-family="JetBrains Mono">Full Read Access to Master</text>
+
+          <!-- Converge arrows -->
+          <path d="M595 50 L640 50 L640 106 L675 106" fill="none" stroke="#34d399" stroke-width="2" class="flow-line-fast"/>
+          <path d="M595 162 L640 162 L640 106 L675 106" fill="none" stroke="#34d399" stroke-width="2" class="flow-line-fast"/>
+
+          <!-- Approval Gate -->
+          <rect x="675" y="68" width="185" height="76" rx="14" fill="#0f1730" stroke="#34d399" stroke-width="2"/>
+          <text x="767" y="96" text-anchor="middle" fill="#34d399" font-size="11" font-weight="700">NO FALL-GUY TRAP</text>
+          <text x="767" y="114" text-anchor="middle" fill="#e2e8f0" font-size="10">Both green → Execute</text>
+          <text x="767" y="130" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">Shared Audit Receipt</text>
+        </svg>
+      </div>
+
+      <!-- Interactive Weightage Simulator -->
+      <div class="glass rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-white">Task Weightage &amp; Shared-Ownership Simulator</h3>
+            <p class="text-xs text-slate-400">Not all engineers are built equal. Split credit, SLA accountability, and capacity transparently instead of masking contributors.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setWeightage('senior')" id="w-btn-senior" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">1 Senior (1.0)</button>
+            <button onclick="setWeightage('juniors')" id="w-btn-juniors" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">2 Juniors (0.5 / 0.5)</button>
+            <button onclick="setWeightage('pair')" id="w-btn-pair" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">Lead + Shadow (0.7 / 0.3)</button>
+          </div>
+        </div>
+
+        <div id="weightage-bars" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 5: INTERACTIVE ZOOMABLE SVG END-TO-END WORKFLOW          -->
+    <!-- ================================================================ -->
+    <section id="chapter-5" class="chapter space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-mono text-sky-400 uppercase tracking-wider">Chapter 05 • Featured Highlight</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-0.5">Interactive End-to-End Architecture</h2>
+          <p class="text-xs text-slate-400">Scroll to zoom, drag to pan, and <strong class="text-sky-300">click any node</strong> to inspect how Tessera &amp; Tessera One work.</p>
+        </div>
+        <!-- Zoom Toolbar -->
+        <div class="inline-flex items-center gap-1.5 bg-slate-900/90 border border-indigo-500/30 p-1.5 rounded-xl self-start">
+          <button onclick="wfZoom(1.25)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600/50 text-white text-xs font-mono font-bold transition">+</button>
+          <button onclick="wfZoom(0.8)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600/50 text-white text-xs font-mono font-bold transition">−</button>
+          <button onclick="wfReset()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600/50 text-slate-200 text-xs font-medium transition">Reset / Fit</button>
+          <span id="wf-zoom-pct" class="px-2 text-xs font-mono text-indigo-300">100%</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Zoomable SVG Canvas -->
+        <div id="workflow-viewport" class="lg:col-span-8 glass rounded-2xl h-[470px] relative overflow-hidden border border-indigo-400/30">
+          <svg id="wf-svg" viewBox="0 0 1120 560" class="w-full h-full">
+            <g id="wf-pan-zoom" transform="translate(15, 25) scale(0.95)">
+              <!-- Zone Labels -->
+              <rect x="18" y="16" width="765" height="515" rx="18" fill="rgba(79,70,229,0.06)" stroke="rgba(129,140,248,0.28)" stroke-dasharray="6 6"/>
+              <text x="36" y="42" fill="#a5b4fc" font-size="12" font-weight="700" font-family="JetBrains Mono">TESSERA CORE — DECISION, GOVERNANCE &amp; AUDIT</text>
+
+              <rect x="802" y="16" width="300" height="515" rx="18" fill="rgba(14,165,233,0.07)" stroke="rgba(56,189,248,0.38)" stroke-dasharray="6 6"/>
+              <text x="820" y="42" fill="#7dd3fc" font-size="12" font-weight="700" font-family="JetBrains Mono">TESSERA ONE — EXECUTION</text>
+
+              <!-- Connections -->
+              <g fill="none" stroke-width="2.2">
+                <path d="M205 115 L255 115" stroke="#818cf8" class="flow-line"/>
+                <path d="M435 115 L485 115" stroke="#818cf8" class="flow-line"/>
+                <path d="M575 155 L575 205" stroke="#38bdf8" class="flow-line"/>
+                <path d="M485 250 L435 250" stroke="#34d399" class="flow-line"/>
+                <path d="M255 250 L205 250" stroke="#f59e0b" class="flow-line"/>
+                <path d="M115 295 L115 355" stroke="#f43f5e" class="flow-line"/>
+                <path d="M205 405 L360 405" stroke="#a78bfa" class="flow-line"/>
+                <path d="M580 405 L830 230" stroke="#38bdf8" class="flow-line-fast"/>
+                <path d="M952 275 L952 355" stroke="#34d399" class="flow-line-fast"/>
+                <!-- Feedback loop to node 1/4 -->
+                <path d="M830 415 L710 495 L115 495 L115 450" stroke="#64748b" stroke-dasharray="5 5" stroke-width="1.6"/>
+              </g>
+
+              <!-- Nodes rendered dynamically via JS for crisp clicking -->
+              <g id="wf-nodes-layer"></g>
+            </g>
+          </svg>
+          <div class="absolute bottom-3 left-3 text-[10px] font-mono text-slate-400 bg-slate-950/70 px-2.5 py-1 rounded-lg border border-slate-800 pointer-events-none">
+            Drag to pan • Wheel to zoom • Click node for details
+          </div>
+        </div>
+
+        <!-- Side Inspector Panel -->
+        <div class="lg:col-span-4 glass rounded-2xl p-5 flex flex-col justify-between h-[470px] overflow-y-auto">
+          <div id="wf-inspector" class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-mono">
+              NODE INSPECTOR
+            </div>
+            <h3 class="text-xl font-bold text-white" id="insp-title">Click a workflow node</h3>
+            <p class="text-sm text-slate-300 leading-relaxed" id="insp-desc">
+              Explore any step in the Tessera &amp; Tessera One pipeline to see what it does, why it matters, and how it contrasts with legacy ITSM.
+            </p>
+            <div class="space-y-3 pt-2">
+              <div class="p-3 rounded-xl bg-rose-950/35 border border-rose-500/30">
+                <div class="text-[10px] font-mono text-rose-400 uppercase mb-1">Legacy Way</div>
+                <div class="text-xs text-slate-200" id="insp-legacy">Manual emails, Excel templates, gut-feel risk dropdowns, and re-typed CLI changes.</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-950/35 border border-emerald-500/30">
+                <div class="text-[10px] font-mono text-emerald-400 uppercase mb-1">Tessera Way</div>
+                <div class="text-xs text-slate-200" id="insp-tessera">Structured intent, deterministic math, English-like OGAL policies, and Git-backed automation.</div>
+              </div>
+            </div>
+          </div>
+          <button onclick="goToChapter(9)" class="mt-4 w-full py-2 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 text-xs font-semibold text-indigo-200 transition">
+            Jump to Live Playbook Execution →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 6: CMDB REFERENCE / MAPPING MODEL                        -->
+    <!-- ================================================================ -->
+    <section id="chapter-6" class="chapter space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-mono text-indigo-400 uppercase tracking-wider">Chapter 06 • Clean &amp; Comprehensive</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Redesigning the CMDB: Reference / Mapping Model</h2>
+          <p class="text-sm text-slate-400 mt-1">Escape both vendor CI bloat and giant flat Excel spreadsheets.</p>
+        </div>
+        <div class="inline-flex bg-slate-900/90 p-1 rounded-xl border border-indigo-500/30 self-start">
+          <button id="cmdb-tab-bloat" onclick="setCmdbTab('bloat')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Vendor Bloat</button>
+          <button id="cmdb-tab-flat" onclick="setCmdbTab('flat')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Giant Excel</button>
+          <button id="cmdb-tab-ref" onclick="setCmdbTab('ref')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Tessera Reference Map</button>
+        </div>
+      </div>
+
+      <div id="cmdb-view" class="glass rounded-2xl p-6"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 7: 5x5 MATH RISK MATRIX & ANTI-GAMING ENGINE             -->
+    <!-- ================================================================ -->
+    <section id="chapter-7" class="chapter space-y-6">
+      <div>
+        <span class="text-xs font-mono text-indigo-400 uppercase tracking-wider">Chapter 07 • Zero Gut-Feel Governance</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">5×5 Math-Based Risk Matrix &amp; Anti-Gaming Engine</h2>
+        <p class="text-sm text-slate-400 mt-1">Risk comes from CMDB facts and EOSL modifiers—not whether an engineer feels like doing the work today.</p>
+      </div>
+
+      <!-- Asset Selector -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button onclick="selectRiskAsset('core')" id="asset-core" class="glass rounded-2xl p-4 text-left border-2 border-indigo-500 transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono text-rose-400">PRODUCTION • TIER-1</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          </div>
+          <div class="text-base font-bold text-white">Core Banking DB</div>
+          <div class="text-xs text-slate-400 mt-1">Serves 14 live customer apps</div>
+        </button>
+        <button onclick="selectRiskAsset('tenable')" id="asset-tenable" class="glass rounded-2xl p-4 text-left border border-slate-700/60 transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono text-emerald-400">TOOLING • STANDALONE</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </div>
+          <div class="text-base font-bold text-white">Tenable Scanner</div>
+          <div class="text-xs text-slate-400 mt-1">Zero customer app dependency</div>
+        </button>
+        <button onclick="selectRiskAsset('promo')" id="asset-promo" class="glass rounded-2xl p-4 text-left border border-slate-700/60 transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono text-amber-400">UAT • PUBLIC SITE</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          </div>
+          <div class="text-base font-bold text-white">Public Promo Site</div>
+          <div class="text-xs text-slate-400 mt-1">Non-transactional staging web</div>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 5x5 Heatmap -->
+        <div class="lg:col-span-7 glass rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-indigo-300">IMPACT × LIKELIHOOD MATRIX (1–25)</span>
+            <span class="text-xs text-slate-400">Residual Risk Highlighted</span>
+          </div>
+          <div class="flex gap-3">
+            <div class="flex flex-col justify-between text-[10px] font-mono text-slate-400 py-2">
+              <span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+            </div>
+            <div id="risk-matrix-grid" class="grid grid-cols-5 gap-2 flex-1"></div>
+          </div>
+          <div class="flex justify-between text-[10px] font-mono text-slate-400 pl-6">
+            <span>L=1</span><span>L=2</span><span>L=3</span><span>L=4</span><span>L=5</span>
+          </div>
+        </div>
+
+        <!-- Controls & Override Audit -->
+        <div class="lg:col-span-5 glass rounded-2xl p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-[#090d24] border border-slate-700 rounded-xl p-3">
+              <div class="text-[10px] font-mono text-slate-400">INHERENT RISK</div>
+              <div id="risk-inherent" class="text-2xl font-extrabold text-white mt-0.5">20 / 25</div>
+            </div>
+            <div class="bg-[#090d24] border border-indigo-500/40 rounded-xl p-3">
+              <div class="text-[10px] font-mono text-indigo-300">RESIDUAL SCORE</div>
+              <div id="risk-residual" class="text-2xl font-extrabold text-rose-400 mt-0.5">16 (HIGH)</div>
+            </div>
+          </div>
+
+          <!-- Modifiers -->
+          <div class="space-y-2 text-xs">
+            <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/70 border border-slate-700/60 cursor-pointer">
+              <span class="text-amber-300 font-medium">Modifier: Nearing EOSL (&lt;90d)</span>
+              <input type="checkbox" id="mod-eosl" onchange="recalcRisk()" class="accent-amber-500 w-4 h-4"/>
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/70 border border-slate-700/60 cursor-pointer">
+              <span class="text-emerald-300">Control: Verified Rollback Plan (−3)</span>
+              <input type="checkbox" id="ctrl-rollback" onchange="recalcRisk()" checked class="accent-emerald-500 w-4 h-4"/>
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/70 border border-slate-700/60 cursor-pointer">
+              <span class="text-emerald-300">Control: Active HA Failover Pair (−4)</span>
+              <input type="checkbox" id="ctrl-ha" onchange="recalcRisk()" class="accent-emerald-500 w-4 h-4"/>
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/70 border border-slate-700/60 cursor-pointer">
+              <span class="text-emerald-300">Control: Maintenance Window (−2)</span>
+              <input type="checkbox" id="ctrl-window" onchange="recalcRisk()" class="accent-emerald-500 w-4 h-4"/>
+            </label>
+          </div>
+
+          <!-- Anti-Gaming Override Button -->
+          <button onclick="triggerOverrideStamp()" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-bold transition">
+            ⚠ Try to Game the Risk (Manual Override)
+          </button>
+
+          <div id="override-banner" class="hidden p-3.5 rounded-xl bg-rose-950/70 border-2 border-rose-500 text-xs space-y-1">
+            <div class="font-bold text-rose-300 flex items-center gap-1.5">LOUD AUDIT STAMP LOGGED</div>
+            <div class="font-mono text-[11px] text-rose-100">Assessor: Zen | Time: <span id="override-ts"></span></div>
+            <div class="text-rose-200/90">Override bypasses are never silent. Mandatory written justification appended permanently to Master Ticket.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 8: OGAL EVERYWHERE (POLICY + OFFLINE INTENT YAML)        -->
+    <!-- ================================================================ -->
+    <section id="chapter-8" class="chapter space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-mono text-indigo-400 uppercase tracking-wider">Chapter 08 • Policy-as-Code &amp; Offline-First</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">OGAL Everywhere (Open Governance Automation Language)</h2>
+          <p class="text-sm text-slate-400 mt-1">Policy owners write rules in English-like YAML. Engineers draft tickets offline at home and import them Monday morning.</p>
+        </div>
+        <div class="inline-flex bg-slate-900/90 p-1 rounded-xl border border-indigo-500/30 self-start">
+          <button id="ogal-tab-policy" onclick="setOgalTab('policy')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Governance Policy YAML</button>
+          <button id="ogal-tab-offline" onclick="setOgalTab('offline')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Offline Ticket-Intent YAML</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 glass rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-sky-300" id="ogal-editor-label">policy_rule.ogal.yaml</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">Live Editable</span>
+          </div>
+          <textarea id="ogal-editor" oninput="parseOgal()" rows="12" class="w-full bg-[#090d24] border border-indigo-500/30 focus:border-sky-400 rounded-xl p-4 text-xs font-mono text-emerald-300 leading-relaxed outline-none"></textarea>
+          <button id="ogal-import-btn" onclick="parseOgal(true)" class="hidden w-full glow-btn py-2.5 rounded-xl text-xs font-bold text-white">
+            Import OGAL → Auto-Populate Ticket
+          </button>
+        </div>
+
+        <div class="lg:col-span-6 glass rounded-2xl p-6 space-y-4">
+          <div class="text-xs font-mono text-indigo-300" id="ogal-output-label">LIVE ENGINE DECISION</div>
+          <div id="ogal-output" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 9: TESSERA ONE ORCHESTRATION & ECOSYSTEM END-STATE       -->
+    <!-- ================================================================ -->
+    <section id="chapter-9" class="chapter space-y-6">
+      <div>
+        <span class="text-xs font-mono text-sky-400 uppercase tracking-wider">Chapter 09 • Beyond Ticketing</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Tessera One Orchestration &amp; The Ecosystem End-State</h2>
+        <p class="text-sm text-slate-400 mt-1">Once Tessera approves the decision, Tessera One executes the Git-backed playbook—freeing humans for real engineering.</p>
+      </div>
+
+      <!-- Orchestrator Terminal Simulator -->
+      <div class="glass rounded-2xl p-6 space-y-4 border border-sky-400/30">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-mono text-sky-400">TESSERA (DECISION) → TESSERA ONE (EXECUTION)</div>
+            <div class="text-lg font-bold text-white">Git-Backed Ansible Firewall Playbook</div>
+            <div class="text-xs text-slate-400">Logic stays frozen &amp; peer-reviewed in Git. Only validated parameters change.</div>
+          </div>
+          <button onclick="runPlaybookSim()" id="run-playbook-btn" class="glow-btn px-5 py-2.5 rounded-xl text-sm font-semibold text-white shrink-0">
+            ▶ Run Pre-Tested Git Playbook
+          </button>
+        </div>
+
+        <div class="bg-[#060919] border border-slate-700/80 rounded-xl p-4 font-mono text-xs h-52 overflow-y-auto space-y-1.5" id="playbook-log">
+          <div class="text-slate-500">// Ready. Approved Ticket: ICAT-TI-202600000092 | Playbook: git://netops/firewall_rule_v3.yml</div>
+          <div class="text-slate-500">// Click "Run Pre-Tested Git Playbook" to simulate zero-typo automated execution.</div>
+        </div>
+      </div>
+
+      <!-- Ecosystem End-State Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="glass rounded-2xl p-5 space-y-2 border border-violet-500/30">
+          <div class="w-9 h-9 rounded-xl bg-violet-500/20 border border-violet-400/40 flex items-center justify-center text-violet-300 mb-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-white">Document Platform Gate</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Automated first-round checks verify rollback steps, monitoring hooks, and backups exist before Ops even opens the handover—ending rubbish docs and vague email delays.</p>
+        </div>
+
+        <div class="glass rounded-2xl p-5 space-y-2 border border-sky-500/30">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 mb-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-white">Learning Platform Trigger</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">Architecture changes and recurring incidents automatically flag stale runbooks and queue focused learning modules—keeping team readiness aligned with production reality.</p>
+        </div>
+
+        <div class="glass rounded-2xl p-5 space-y-2 border border-emerald-500/30">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 mb-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-white">RAG &amp; Anomaly Hunting</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">AI digs behind red SLA bars to distinguish poor habits from hidden structural friction—protecting misunderstood teams like “Team 10” instead of scapegoating them.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER CONTROLS -->
+  <footer class="glass-panel border-t border-indigo-500/20 px-4 py-3 mt-auto">
+    <div class="max-w-7xl mx-auto flex items-center justify-between text-xs text-slate-400">
+      <span>Tessera &amp; Tessera One Concept Framework • Zero External Image Dependencies</span>
+      <div class="flex items-center gap-3">
+        <button onclick="prevChapter()" class="hover:text-white transition">← Previous</button>
+        <span class="text-slate-600">|</span>
+        <button onclick="nextChapter()" class="hover:text-indigo-300 transition font-medium">Next →</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- GITHUB PAGES HOSTING MODAL -->
+  <div id="gh-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4 border border-indigo-400/40">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Host on GitHub Pages</h3>
+        <button onclick="closeModal('gh-modal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <ol class="text-xs text-slate-300 space-y-2 list-decimal list-inside leading-relaxed">
+        <li>Create a new GitHub repository (e.g., <code class="text-sky-300">tessera-one-deck</code>).</li>
+        <li>Upload this single file named exactly <code class="text-sky-300">index.html</code>.</li>
+        <li>Go to <strong>Settings → Pages</strong>, select <strong>main</strong> branch / root folder, and click <strong>Save</strong>.</li>
+        <li>Share the live URL with leadership—works smoothly on desktop projectors and mobile.</li>
+      </ol>
+      <button onclick="closeModal('gh-modal')" class="w-full glow-btn py-2 rounded-xl text-xs font-semibold text-white">Got it</button>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- JAVASCRIPT LOGIC                                                 -->
+  <!-- ================================================================ -->
+  <script>
+    const TOTAL_CHAPTERS = 9;
+    let currentChapter = 1;
+
+    // Initialize navigation dots
+    function initNavDots() {
+      const container = document.getElementById('top-chapter-dots');
+      const labels = ['Shift','Intent','Payload','Weight','Workflow','CMDB','Risk 5×5','OGAL','One'];
+      container.innerHTML = labels.map((lbl, i) => `
+        <button onclick="goToChapter(${i+1})" title="${i+1}. ${lbl}"
+          class="dot-btn px-2 py-1 rounded-md text-[10px] font-mono transition ${i+1 === currentChapter ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+          ${lbl}
+        </button>
+      `).join('');
+    }
+
+    function goToChapter(n) {
+      if (n < 1 || n > TOTAL_CHAPTERS) return;
+      document.querySelectorAll('.chapter').forEach(el => el.classList.remove('active'));
+      document.getElementById(`chapter-${n}`).classList.add('active');
+      currentChapter = n;
+      document.getElementById('chapter-counter').textContent = `${String(n).padStart(2,'0')} / 0${TOTAL_CHAPTERS}`;
+      document.getElementById('progress-bar').style.width = `${(n / TOTAL_CHAPTERS) * 100}%`;
+      initNavDots();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function nextChapter() { goToChapter(currentChapter + 1); }
+    function prevChapter() { goToChapter(currentChapter - 1); }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowRight') nextChapter();
+      if (e.key === 'ArrowLeft') prevChapter();
+    });
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // ---- CHAPTER 1: SHIFT TOGGLE ----
+    const shiftData = {
+      legacy: [
+        { step: '01', title: 'Guess ITIL Type', desc: 'SR, Incident, or Change? Wrong pick = instant rejection.', color: 'border-rose-500/40 text-rose-300' },
+        { step: '02', title: 'Hunt Excel Template', desc: 'Download v4 spreadsheet, fill 30 cells, zip & encrypt.', color: 'border-rose-500/40 text-rose-300' },
+        { step: '03', title: 'Guess Resolver Group', desc: 'Hope you pick the right org chart box or get bounced back.', color: 'border-amber-500/40 text-amber-300' },
+        { step: '04', title: 'Gut-Feel Risk', desc: 'Engineers mark Low to rush or High to scare approvers.', color: 'border-rose-500/40 text-rose-300' },
+        { step: '05', title: 'Manual Re-Typing', desc: 'Human copies ticket IPs into CLI—introducing typo outages.', color: 'border-slate-600/60 text-slate-300' },
+      ],
+      tessera: [
+        { step: '01', title: 'Declare Intent', desc: '“What would you like to accomplish today?” Zero ITIL jargon.', color: 'border-sky-500/50 text-sky-300' },
+        { step: '02', title: 'Dynamic Payload', desc: 'Inline structured form validates IPs & ports pre-submit.', color: 'border-indigo-500/50 text-indigo-300' },
+        { step: '03', title: 'Auto Routing', desc: 'Parallel child tickets spawn automatically with full context.', color: 'border-violet-500/50 text-violet-300' },
+        { step: '04', title: '5×5 Risk Math', desc: 'CMDB + EOSL + OGAL compute objective score automatically.', color: 'border-emerald-500/50 text-emerald-300' },
+        { step: '05', title: 'Git Playbook Exec', desc: 'Tessera One executes verified parameters with closed-loop log.', color: 'border-sky-400/60 text-sky-200' },
+      ]
+    };
+
+    function toggleShift(mode) {
+      const btnL = document.getElementById('btn-legacy');
+      const btnT = document.getElementById('btn-tessera');
+      if (mode === 'legacy') {
+        btnL.className = 'px-4 py-2 rounded-lg text-xs font-semibold transition bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        btnT.className = 'px-4 py-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+      } else {
+        btnT.className = 'px-4 py-2 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white border border-indigo-400/50';
+        btnL.className = 'px-4 py-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+      }
+      document.getElementById('shift-content').innerHTML = shiftData[mode].map(item => `
+        <div class="p-4 rounded-xl bg-[#090d24]/80 border ${item.color} space-y-1.5">
+          <div class="text-[11px] font-mono opacity-80">${item.step}</div>
+          <div class="text-sm font-bold text-white">${item.title}</div>
+          <div class="text-xs text-slate-400 leading-relaxed">${item.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    // ---- CHAPTER 2: LIVE INTENT MATCHING ----
+    let intentMode = 'keyword';
+    const intentServices = [
+      { title: 'Network::Firewall Policy::Emergency', type: 'ServiceRequest', tags: ['firewall','emergency','urgent','block'] },
+      { title: 'Network::Firewall Policy::New/Modify', type: 'ServiceRequest', tags: ['firewall','allow','connectivity','port','db','prod','modify','new'] },
+      { title: 'Network::Firewall Policy::Remove', type: 'ServiceRequest', tags: ['firewall','remove','delete','decommission'] },
+      { title: 'Network::Firewall Policy::Review', type: 'ServiceRequest', tags: ['firewall','review','audit','check'] },
+    ];
+
+    function setIntentMode(mode) {
+      intentMode = mode;
+      const bk = document.getElementById('intent-mode-keyword');
+      const ba = document.getElementById('intent-mode-ai');
+      const input = document.getElementById('intent-search');
+      const badge = document.getElementById('intent-engine-badge');
+      const hints = document.getElementById('intent-hints');
+
+      if (mode === 'keyword') {
+        bk.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+        ba.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        badge.textContent = 'Deterministic Index';
+        input.value = 'firewall';
+        hints.innerHTML = `<button onclick="document.getElementById('intent-search').value='firewall';runIntentSearch()" class="text-[11px] px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-indigo-300 font-mono">firewall</button>`;
+      } else {
+        ba.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition';
+        bk.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        badge.textContent = 'Semantic Intent AI';
+        input.value = 'I need to allow app connectivity to prod DB';
+        hints.innerHTML = `
+          <button onclick="document.getElementById('intent-search').value='I need to allow app connectivity to prod DB';runIntentSearch()" class="text-[11px] px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-300">“allow app connectivity to prod DB”</button>
+          <button onclick="document.getElementById('intent-search').value='urgent block suspicious IP';runIntentSearch()" class="text-[11px] px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-300">“urgent block suspicious IP”</button>
+        `;
+      }
+      runIntentSearch();
+    }
+
+    function runIntentSearch() {
+      const q = document.getElementById('intent-search').value.toLowerCase().trim();
+      const results = intentServices.map(s => {
+        const hit = !q || s.title.toLowerCase().includes(q) || s.tags.some(t => q.includes(t));
+        let score = 0;
+        if (q) s.tags.forEach(t => { if (q.includes(t)) score += 28; });
+        if (s.title.toLowerCase().includes(q) && q) score = Math.max(score, 95);
+        return { ...s, hit, score: Math.min(99, score || 40) };
+      }).filter(s => s.hit).sort((a,b) => b.score - a.score);
+
+      const box = document.getElementById('intent-results');
+      if (!results.length) {
+        box.innerHTML = `<div class="p-4 rounded-xl bg-slate-900/60 border border-slate-700 text-xs text-slate-400">No direct match. Switch to Semantic AI mode to test natural language resolution.</div>`;
+        return;
+      }
+      box.innerHTML = results.map(r => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[#090d24]/80 border border-indigo-500/25 hover:border-sky-400/50 transition">
+          <div>
+            <div class="text-sm font-bold text-white">${r.title}</div>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span class="text-xs text-slate-400 font-mono">${r.type}</span>
+              ${intentMode === 'ai' ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-mono">AI Confidence: ${r.score}%</span>` : ''}
+            </div>
+          </div>
+          <button onclick="document.getElementById('payload-intent-title').textContent='${r.title}'; goToChapter(3);" class="px-4 py-2 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-xs font-semibold text-white shrink-0">
+            Open request form
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // ---- CHAPTER 3: DYNAMIC PAYLOAD VALIDATION ----
+    const cidrRegex = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}(\/([0-9]|[1-2][0-9]|3[0-2]))?$/;
+
+    function validatePayload() {
+      const proj = document.getElementById('p-project').value.trim();
+      const env = document.getElementById('p-env').value;
+      const src = document.getElementById('p-src').value.trim();
+      const dst = document.getElementById('p-dst').value.trim();
+      const port = Number(document.getElementById('p-port').value.trim());
+      const proto = document.getElementById('p-proto').value;
+
+      let valid = true;
+      const setErr = (id, ok, msg) => {
+        const el = document.getElementById(id);
+        el.textContent = ok ? '✓ Valid' : `✕ ${msg}`;
+        el.className = `text-[11px] mt-1 h-4 font-mono ${ok ? 'text-emerald-400' : 'text-rose-400'}`;
+        if (!ok) valid = false;
+      };
+
+      setErr('err-project', proj.length >= 3, 'Project code required');
+      setErr('err-src', cidrRegex.test(src), 'Invalid IPv4/CIDR');
+      setErr('err-dst', cidrRegex.test(dst), 'Invalid IPv4/CIDR');
+      setErr('err-port', Number.isInteger(port) && port >= 1 && port <= 65535, 'Port must be 1–65535');
+
+      const badge = document.getElementById('overall-valid-badge');
+      const btn = document.getElementById('payload-submit-btn');
+      if (valid) {
+        badge.textContent = 'All Checks Passed';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        btn.disabled = false;
+        btn.classList.remove('opacity-40', 'cursor-not-allowed');
+      } else {
+        badge.textContent = 'Blocked Pre-Submit';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+        btn.disabled = true;
+        btn.classList.add('opacity-40', 'cursor-not-allowed');
+      }
+
+      document.getElementById('payload-json').textContent = JSON.stringify({
+        intent: document.getElementById('payload-intent-title').textContent,
+        project: proj || null,
+        environment: env,
+        network: { source: src, destination: dst, port: isNaN(port) ? null : port, protocol: proto },
+        pre_flight_valid: valid
+      }, null, 2);
+    }
+
+    function fillBadPayload() {
+      document.getElementById('p-project').value = '';
+      document.getElementById('p-src').value = '999.10.2.1/32';
+      document.getElementById('p-dst').value = '10.80.12.50';
+      document.getElementById('p-port').value = '70000';
+      validatePayload();
+    }
+    function fillGoodPayload() {
+      document.getElementById('p-project').value = 'CORE-PAY-2026';
+      document.getElementById('p-src').value = '10.20.4.15/32';
+      document.getElementById('p-dst').value = '10.80.12.50/32';
+      document.getElementById('p-port').value = '5432';
+      validatePayload();
+    }
+
+    // ---- CHAPTER 4: WEIGHTAGE SIMULATOR ----
+    const weightConfigs = {
+      senior: [
+        { name: 'Alex Tan (Senior NetEng)', weight: 1.0, role: 'Sole Executor & Owner', color: 'from-indigo-500 to-sky-400', note: 'Clear 1.0 task credit & full SLA accountability.' }
+      ],
+      juniors: [
+        { name: 'Mei Ling (Junior Eng)', weight: 0.5, role: 'Co-Executor (Subnet & Validation)', color: 'from-violet-500 to-indigo-400', note: 'Equal 0.5 credit — neither masked nor overloaded.' },
+        { name: 'Rajesh K (Junior Eng)', weight: 0.5, role: 'Co-Executor (Rule Apply & Verify)', color: 'from-sky-500 to-emerald-400', note: 'Equal 0.5 credit — shared transparent accountability.' }
+      ],
+      pair: [
+        { name: 'Alex Tan (Lead)', weight: 0.7, role: 'Primary Lead & Final Sign-off', color: 'from-indigo-500 to-violet-400', note: '0.7 load reflected in team capacity metrics.' },
+        { name: 'Priya S (Shadow / Ramp)', weight: 0.3, role: 'Assisted Execution & Docs', color: 'from-amber-500 to-orange-400', note: '0.3 visible ramp-up credit without hurting SLA.' }
+      ]
+    };
+
+    function setWeightage(key) {
+      ['senior','juniors','pair'].forEach(k => {
+        document.getElementById(`w-btn-${k}`).className = k === key
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700';
+      });
+      document.getElementById('weightage-bars').innerHTML = weightConfigs[key].map(p => `
+        <div class="p-4 rounded-xl bg-[#090d24]/80 border border-indigo-500/20 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-white">${p.name}</div>
+              <div class="text-[11px] text-slate-400">${p.role}</div>
+            </div>
+            <span class="text-base font-mono font-extrabold text-sky-300">${p.weight.toFixed(1)}</span>
+          </div>
+          <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r ${p.color} transition-all duration-500" style="width: ${p.weight * 100}%"></div>
+          </div>
+          <div class="text-[11px] text-emerald-300/90">${p.note}</div>
+        </div>
+      `).join('');
+    }
+
+    // ---- CHAPTER 5: INTERACTIVE ZOOMABLE SVG WORKFLOW ----
+    const wfNodes = [
+      { id: 1, x: 35, y: 72, w: 170, h: 86, badge: '01', title: 'User Intent / OGAL', sub: 'Portal or Offline YAML', color: '#818cf8',
+        desc: 'Entry point via the clean web portal or an offline-drafted OGAL YAML file imported on Monday morning.',
+        legacy: 'Wait for intranet/VPN, hunt down Excel templates, guess ticket categories.',
+        tessera: 'Type plain English intent online or drop a structured YAML file offline.' },
+      { id: 2, x: 255, y: 72, w: 180, h: 86, badge: '02', title: 'Intent Engine', sub: 'Keyword + Future AI', color: '#6366f1',
+        desc: 'Maps user phrasing directly to canonical services while keeping ITIL classification tucked underneath.',
+        legacy: 'Clunky 1-2-3-4 chatbot menus or confusing ITIL catalog trees.',
+        tessera: 'Instant deterministic keyword match today, semantic AI matching tomorrow.' },
+      { id: 3, x: 485, y: 72, w: 180, h: 86, badge: '03', title: 'Dynamic Payload', sub: 'Pre-Flight Validation', color: '#38bdf8',
+        desc: 'Loads only the relevant structured fields (source, dest, port) and validates them before submission.',
+        legacy: 'Attached Excel files containing typos, bad CIDRs, and missing fields.',
+        tessera: 'Live JSON schema validation rejects errors before infra ever sees the ticket.' },
+      { id: 4, x: 485, y: 205, w: 180, h: 88, badge: '04', title: 'CMDB Reference Map', sub: 'Instance + EOSL + Layers', color: '#34d399',
+        desc: 'Supplies objective blast radius, environment, criticality, and EOSL facts via clean relational mapping.',
+        legacy: 'Bloated sub-CIs or giant flat Excel rows needing mass scan scripts.',
+        tessera: 'Lightweight CIs linked to one Product/EOSL catalog and on-demand config layers.' },
+      { id: 5, x: 255, y: 205, w: 180, h: 88, badge: '05', title: 'OGAL Policy Engine', sub: 'English-Like YAML', color: '#f59e0b',
+        desc: 'Executes governance policies written directly by risk/policy owners—zero admin translation bottleneck.',
+        legacy: 'PDF policies drifting out of sync with hardcoded tool workflows.',
+        tessera: 'Human-readable YAML absorbed live with Git version history.' },
+      { id: 6, x: 35, y: 205, w: 170, h: 88, badge: '06', title: '5×5 Risk Matrix', sub: 'Impact × Likelihood', color: '#f43f5e',
+        desc: 'Computes inherent and residual risk mathematically using CMDB facts, EOSL modifiers, and verified controls.',
+        legacy: 'Subjective gut-feel dropdowns gamed down to rush or up to block.',
+        tessera: 'Transparent arithmetic receipt — no arguing over scary English.' },
+      { id: 7, x: 35, y: 355, w: 170, h: 90, badge: '07', title: 'Approval / Override', sub: 'Loud Audit Stamp', color: '#f43f5e',
+        desc: 'Approvers see objective risk. Manual overrides force-log assessor name, timestamp, and written justification.',
+        legacy: 'Rubber-stamped “Low Risk” approvals where everyone dodges blame.',
+        tessera: 'Bypasses are loud, permanent, and fully accountable.' },
+      { id: 8, x: 360, y: 355, w: 220, h: 90, badge: '08', title: 'Parallel Child Tickets', sub: 'Shared Read + Weightage', color: '#a78bfa',
+        desc: 'Spins out parallel Network & Security assessments with full read visibility and fair task weightage.',
+        legacy: 'Blind button-pushers and single-assignee fields masking co-workers.',
+        tessera: 'Shared credit/accountability with zero fall-guy traps.' },
+      { id: 9, x: 830, y: 175, w: 245, h: 98, badge: '09', title: 'Tessera One Orchestrator', sub: 'Git-Backed Ansible Playbook', color: '#38bdf8',
+        desc: 'Executes pre-tested, version-controlled playbooks using only validated parameters from the approved ticket.',
+        legacy: 'Manual CLI copy-paste risking fat-fingered CIDR outages.',
+        tessera: 'Zero-typo automated execution; humans stay at the design/decision layer.' },
+      { id: 10, x: 830, y: 355, w: 245, h: 100, badge: '10', title: 'Closed-Loop & AI', sub: 'Audit • Docs • Anomaly Hunt', color: '#34d399',
+        desc: 'Logs execution back to Master Ticket, gates handover docs, triggers learning, and runs anomaly hunting.',
+        legacy: 'Dead PDFs, finger-pointing post-mortems, scapegoating Team 10.',
+        tessera: 'Institutional memory (RAG) & structural blind-spot detection.' },
+    ];
+
+    function renderWorkflowNodes() {
+      const layer = document.getElementById('wf-nodes-layer');
+      layer.innerHTML = wfNodes.map(n => `
+        <g class="wf-node" data-id="${n.id}" onclick="selectWfNode(${n.id})">
+          <rect class="node-bg" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="#0f1730" stroke="${n.color}" stroke-width="1.8"/>
+          <rect x="${n.x+10}" y="${n.y+10}" width="26" height="16" rx="5" fill="${n.color}" fill-opacity="0.22"/>
+          <text x="${n.x+23}" y="${n.y+21}" text-anchor="middle" fill="${n.color}" font-size="9" font-weight="700" font-family="JetBrains Mono">${n.badge}</text>
+          <text x="${n.x+12}" y="${n.y+46}" fill="#f8fafc" font-size="12" font-weight="700" font-family="Inter">${n.title}</text>
+          <text x="${n.x+12}" y="${n.y+66}" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono">${n.sub}</text>
+        </g>
+      `).join('');
+    }
+
+    function selectWfNode(id) {
+      const n = wfNodes.find(x => x.id === id);
+      if (!n) return;
+      document.querySelectorAll('.wf-node').forEach(el => el.classList.remove('selected'));
+      const active = document.querySelector(`.wf-node[data-id="${id}"]`);
+      if (active) active.classList.add('selected');
+      document.getElementById('insp-title').textContent = `${n.badge}. ${n.title}`;
+      document.getElementById('insp-desc').textContent = n.desc;
+      document.getElementById('insp-legacy').textContent = n.legacy;
+      document.getElementById('insp-tessera').textContent = n.tessera;
+    }
+
+    // Pan & Zoom Controller
+    let wfScale = 0.95, wfX = 15, wfY = 25, isDragging = false, startX = 0, startY = 0;
+    const viewport = document.getElementById('workflow-viewport');
+    const panGroup = document.getElementById('wf-pan-zoom');
+
+    function applyWfTransform() {
+      panGroup.setAttribute('transform', `translate(${wfX}, ${wfY}) scale(${wfScale})`);
+      document.getElementById('wf-zoom-pct').textContent = `${Math.round(wfScale * 100)}%`;
+    }
+    function wfZoom(factor) {
+      wfScale = Math.min(2.2, Math.max(0.45, wfScale * factor));
+      applyWfTransform();
+    }
+    function wfReset() { wfScale = 0.95; wfX = 15; wfY = 25; applyWfTransform(); }
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      wfZoom(e.deltaY < 0 ? 1.12 : 0.89);
+    });
+    viewport.addEventListener('mousedown', (e) => {
+      isDragging = true; startX = e.clientX - wfX; startY = e.clientY - wfY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      wfX = e.clientX - startX; wfY = e.clientY - startY; applyWfTransform();
+    });
+    window.addEventListener('mouseup', () => isDragging = false);
+
+    // ---- CHAPTER 6: CMDB REFERENCE MODEL ----
+    let showReportLayer = false;
+    let modelEosl = '2027-03-15';
+
+    function setCmdbTab(tab) {
+      ['bloat','flat','ref'].forEach(t => {
+        document.getElementById(`cmdb-tab-${t}`).className = t === tab
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      });
+      const v = document.getElementById('cmdb-view');
+      if (tab === 'bloat') {
+        v.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-3">
+              <div class="text-xs font-mono text-rose-400">MODEL 1: VENDOR CI BLOAT</div>
+              <h3 class="text-xl font-bold text-white">“Everything is a CI” = Information Overflow</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">Vendors charge by CI count, so they push every soldered CPU model, fan, and screw as its own CI. Asking an engineer about a laptop's CPU sub-CI during an SR is like asking what they had for lunch.</p>
+            </div>
+            <div class="bg-[#090d24] p-4 rounded-xl border border-rose-500/30 grid grid-cols-3 gap-2 text-[10px] font-mono text-center text-rose-300">
+              <div class="p-2 rounded bg-rose-950/40 border border-rose-500/30">CI: Laptop-01</div>
+              <div class="p-2 rounded bg-rose-950/40 border border-rose-500/30">CI: CPU-i7</div>
+              <div class="p-2 rounded bg-rose-950/40 border border-rose-500/30">CI: RAM-Slot1</div>
+              <div class="p-2 rounded bg-rose-950/40 border border-rose-500/30">CI: Trackpad</div>
+              <div class="p-2 rounded bg-rose-950/40 border border-rose-500/30">CI: Fan-Blade</div>
+              <div class="p-2 rounded bg-rose-950/40 border border-rose-500/30">CI: Cable-USB</div>
+            </div>
+          </div>`;
+      } else if (tab === 'flat') {
+        v.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <div class="text-xs font-mono text-amber-400">MODEL 2: GIANT EXCEL FLAT TABLE</div>
+              <h3 class="text-xl font-bold text-white">Easy to start. Nightmare to update EOSL.</h3>
+              <p class="text-xs text-slate-300 mt-1">Keeping Custodian, Model, Contract, and EOSL as columns on every single row forces brittle automation scripts to scan &amp; patch thousands of records whenever one model's EOSL shifts.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs font-mono text-left border-collapse">
+                <thead><tr class="text-slate-400 border-b border-slate-700"><th class="p-2">Asset</th><th class="p-2">Model</th><th class="p-2">Custodian</th><th class="p-2 text-amber-300">Duplicated EOSL</th></tr></thead>
+                <tbody class="text-slate-200">
+                  <tr class="border-b border-slate-800"><td class="p-2">LAP-001</td><td class="p-2">ThinkPad-X1</td><td class="p-2">Alice</td><td class="p-2 text-amber-300">2027-03-15 (Manual)</td></tr>
+                  <tr class="border-b border-slate-800"><td class="p-2">LAP-002</td><td class="p-2">ThinkPad-X1</td><td class="p-2">Bob</td><td class="p-2 text-rose-400">2026-12-01 (Drifted!)</td></tr>
+                  <tr><td class="p-2">LAP-003</td><td class="p-2">ThinkPad-X1</td><td class="p-2">Zen</td><td class="p-2 text-amber-300">2027-03-15 (Manual)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      } else {
+        v.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-mono text-emerald-400">MODEL 3: TESSERA REFERENCE / MAPPING</div>
+                <h3 class="text-xl font-bold text-white">Update EOSL once. Every linked asset inherits it.</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="eosl-input" type="date" value="${modelEosl}" onchange="updateCatalogEosl()" class="bg-[#090d24] border border-emerald-500/50 rounded-lg px-2.5 py-1.5 text-xs font-mono text-emerald-300"/>
+                <button onclick="showReportLayer=!showReportLayer; setCmdbTab('ref');" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 border border-sky-400/40 text-sky-300">
+                  ${showReportLayer ? 'Hide' : 'Show'} Build/Config Report Layer
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+              <div class="p-4 rounded-xl bg-emerald-950/35 border border-emerald-500/50 space-y-1">
+                <div class="text-[10px] font-mono text-emerald-400">PRODUCT CATALOG (SINGLE SOURCE)</div>
+                <div class="text-sm font-bold text-white">Model: ThinkPad-X1 Gen11</div>
+                <div class="text-xs font-mono text-emerald-300">EOSL: <span id="catalog-eosl-val">${modelEosl}</span></div>
+              </div>
+              <div class="space-y-2">
+                <div class="eosl-asset p-3 rounded-xl bg-[#090d24] border border-indigo-500/40 flex justify-between text-xs font-mono">
+                  <span class="text-white">LAP-001 (Alice)</span><span class="text-emerald-300">${modelEosl}</span>
+                </div>
+                <div class="eosl-asset p-3 rounded-xl bg-[#090d24] border border-indigo-500/40 flex justify-between text-xs font-mono">
+                  <span class="text-white">LAP-002 (Bob)</span><span class="text-emerald-300">${modelEosl}</span>
+                </div>
+                <div class="eosl-asset p-3 rounded-xl bg-[#090d24] border border-indigo-500/40 flex justify-between text-xs font-mono">
+                  <span class="text-white">LAP-003 (Zen)</span><span class="text-emerald-300">${modelEosl}</span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-[#090d24] border ${showReportLayer ? 'border-sky-400' : 'border-slate-700 opacity-50'} space-y-1 transition">
+                <div class="text-[10px] font-mono text-sky-400">ON-DEMAND LAYER</div>
+                <div class="text-xs font-bold text-white">${showReportLayer ? 'Build / Run / Config Specs Loaded' : 'Hidden Until Report Time'}</div>
+                <div class="text-[11px] text-slate-400">${showReportLayer ? 'OS: Win11 Pro • BitLocker: Enabled • Support: MA-2026-99' : 'Keeps daily ticketing views ultra-clean.'}</div>
+              </div>
+            </div>
+          </div>`;
+      }
+    }
+
+    function updateCatalogEosl() {
+      modelEosl = document.getElementById('eosl-input').value;
+      setCmdbTab('ref');
+      setTimeout(() => {
+        document.querySelectorAll('.eosl-asset').forEach(el => el.classList.add('eosl-pulse'));
+      }, 30);
+    }
+
+    // ---- CHAPTER 7: 5x5 RISK MATRIX ----
+    const riskAssets = {
+      core: { impact: 5, likelihood: 4, label: 'Core Banking DB' },
+      tenable: { impact: 1, likelihood: 2, label: 'Tenable Scanner' },
+      promo: { impact: 2, likelihood: 3, label: 'Public Promo Site' },
+    };
+    let activeRiskKey = 'core';
+
+    function selectRiskAsset(k) {
+      activeRiskKey = k;
+      ['core','tenable','promo'].forEach(id => {
+        document.getElementById(`asset-${id}`).className = id === k
+          ? 'glass rounded-2xl p-4 text-left border-2 border-indigo-500 transition'
+          : 'glass rounded-2xl p-4 text-left border border-slate-700/60 transition';
+      });
+      document.getElementById('override-banner').classList.add('hidden');
+      recalcRisk();
+    }
+
+    function recalcRisk() {
+      const base = riskAssets[activeRiskKey];
+      const eosl = document.getElementById('mod-eosl').checked ? 1 : 0;
+      const effL = Math.min(5, base.likelihood + eosl);
+      const inherent = base.impact * effL;
+
+      let ded = 0;
+      if (document.getElementById('ctrl-rollback').checked) ded += 3;
+      if (document.getElementById('ctrl-ha').checked) ded += 4;
+      if (document.getElementById('ctrl-window').checked) ded += 2;
+      const residual = Math.max(1, Math.min(25, inherent - ded));
+
+      document.getElementById('risk-inherent').textContent = `${inherent} / 25`;
+      const tier = residual >= 15 ? ['HIGH','text-rose-400'] : residual >= 8 ? ['MED','text-amber-400'] : ['LOW','text-emerald-400'];
+      const rEl = document.getElementById('risk-residual');
+      rEl.textContent = `${residual} (${tier[0]})`;
+      rEl.className = `text-2xl font-extrabold mt-0.5 ${tier[1]}`;
+
+      // Render 5x5 grid
+      const grid = document.getElementById('risk-matrix-grid');
+      let html = '';
+      for (let imp = 5; imp >= 1; imp--) {
+        for (let lik = 1; lik <= 5; lik++) {
+          const val = imp * lik;
+          const bg = val >= 15 ? 'bg-rose-600/70' : val >= 8 ? 'bg-amber-500/65' : 'bg-emerald-600/65';
+          const isMatch = (imp === base.impact && lik === effL);
+          html += `<div class="matrix-cell h-11 rounded-lg ${bg} flex items-center justify-center text-xs font-mono font-bold text-white ${isMatch ? 'active-cell' : 'opacity-75'}">${val}</div>`;
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    function triggerOverrideStamp() {
+      document.getElementById('override-ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19);
+      document.getElementById('override-banner').classList.remove('hidden');
+    }
+
+    // ---- CHAPTER 8: OGAL EVERYWHERE ----
+    let ogalMode = 'policy';
+    const policyYamlSample = `rule: prod_tier1_change
+when:
+  environment: production
+  asset_criticality: tier-1
+  eosl_days: <90
+then:
+  risk_level: HIGH
+  require_approvals:
+    - application_owner
+    - security_lead
+  allow_override: true`;
+
+    const offlineYamlSample = `intent: Network::Firewall Policy::New/Modify
+project: CORE-PAY-2026
+environment: production
+source: 10.20.4.15/32
+destination: 10.80.12.50/32
+port: 5432
+protocol: TCP
+justification: Enable reporting read-replica`;
+
+    function setOgalTab(tab) {
+      ogalMode = tab;
+      const bp = document.getElementById('ogal-tab-policy');
+      const bo = document.getElementById('ogal-tab-offline');
+      const ed = document.getElementById('ogal-editor');
+      const btn = document.getElementById('ogal-import-btn');
+      if (tab === 'policy') {
+        bp.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white';
+        bo.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        document.getElementById('ogal-editor-label').textContent = 'policy_rule.ogal.yaml';
+        document.getElementById('ogal-output-label').textContent = 'LIVE ENGINE DECISION';
+        ed.value = policyYamlSample;
+        btn.classList.add('hidden');
+      } else {
+        bo.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white';
+        bp.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        document.getElementById('ogal-editor-label').textContent = 'offline_draft.ogal.yaml';
+        document.getElementById('ogal-output-label').textContent = 'IMPORTED TICKET PREVIEW';
+        ed.value = offlineYamlSample;
+        btn.classList.remove('hidden');
+      }
+      parseOgal();
+    }
+
+    function parseOgal(flash = false) {
+      const text = document.getElementById('ogal-editor').value;
+      const out = document.getElementById('ogal-output');
+      const getVal = (k) => {
+        const m = text.match(new RegExp(`${k}:\\s*(.+)`, 'i'));
+        return m ? m[1].trim() : '—';
+      };
+
+      if (ogalMode === 'policy') {
+        const env = getVal('environment');
+        const crit = getVal('asset_criticality');
+        const risk = (env.includes('prod') && crit.includes('tier-1')) ? 'HIGH' : (env.includes('prod') ? 'MEDIUM' : 'LOW');
+        const col = risk === 'HIGH' ? 'text-rose-400 border-rose-500/40' : risk === 'MEDIUM' ? 'text-amber-400 border-amber-500/40' : 'text-emerald-400 border-emerald-500/40';
+        out.innerHTML = `
+          <div class="p-4 rounded-xl bg-[#090d24] border ${col} space-y-2">
+            <div class="text-xs font-mono opacity-80">EVALUATED RISK LEVEL</div>
+            <div class="text-2xl font-extrabold">${risk}</div>
+          </div>
+          <div class="p-4 rounded-xl bg-[#090d24] border border-indigo-500/25 text-xs space-y-1.5">
+            <div class="text-slate-400">Environment: <span class="text-white font-mono">${env}</span></div>
+            <div class="text-slate-400">Criticality: <span class="text-white font-mono">${crit}</span></div>
+            <div class="text-slate-400">Required Approvers: <span class="text-sky-300 font-mono">${risk === 'HIGH' ? 'App Owner + Security Lead' : 'Peer Review Only'}</span></div>
+            <div class="text-emerald-400 pt-1">✓ Policy absorbed instantly — zero ITSM admin rebuild required.</div>
+          </div>`;
+      } else {
+        out.innerHTML = `
+          <div class="p-4 rounded-xl bg-[#090d24] border ${flash ? 'border-emerald-400 eosl-pulse' : 'border-indigo-500/30'} space-y-2 text-xs font-mono">
+            <div class="text-emerald-400 font-bold">${flash ? '✓ IMPORTED & AUTO-POPULATED' : 'READY TO IMPORT'}</div>
+            <div class="text-slate-300">Intent: <span class="text-white">${getVal('intent')}</span></div>
+            <div class="text-slate-300">Project: <span class="text-sky-300">${getVal('project')}</span></div>
+            <div class="text-slate-300">Flow: <span class="text-indigo-300">${getVal('source')} → ${getVal('destination')}:${getVal('port')}/${getVal('protocol')}</span></div>
+            <div class="text-slate-400 pt-1">Drafted offline at home without VPN • Zero re-keying on Monday.</div>
+          </div>`;
+      }
+    }
+
+    // ---- CHAPTER 9: ORCHESTRATOR PLAYBOOK SIMULATOR ----
+    let simRunning = false;
+    function runPlaybookSim() {
+      if (simRunning) return;
+      simRunning = true;
+      const log = document.getElementById('playbook-log');
+      const btn = document.getElementById('run-playbook-btn');
+      btn.textContent = 'Running...';
+      log.innerHTML = '';
+      const lines = [
+        { t: 100, c: 'text-sky-300', msg: '[INIT] Fetching frozen playbook: git://netops/firewall_rule_v3.yml (commit 8f3a1c)' },
+        { t: 550, c: 'text-slate-300', msg: '[VARS] Injecting validated payload from ICAT-TI-202600000092' },
+        { t: 1000, c: 'text-indigo-300', msg: '       src=10.20.4.15/32  dst=10.80.12.50/32  port=5432/TCP  action=PERMIT' },
+        { t: 1550, c: 'text-amber-300', msg: '[CHECK] Pre-change syntax & shadow-rule verification: PASS (0 conflicts)' },
+        { t: 2150, c: 'text-sky-300', msg: '[APPLY] Pushing rule to SG-DC1 Core Firewall Cluster (fw-sg-01.prod)...' },
+        { t: 2750, c: 'text-emerald-400', msg: '[OK] Commit complete. 0 typos. Drift check green.' },
+        { t: 3250, c: 'text-emerald-300 font-bold', msg: '[AUDIT] Closed-loop receipt attached back to Master Ticket ICAT-TI-202600000092 ✓' },
+      ];
+      lines.forEach(l => {
+        setTimeout(() => {
+          const div = document.createElement('div');
+          div.className = l.c;
+          div.textContent = l.msg;
+          log.appendChild(div);
+          log.scrollTop = log.scrollHeight;
+        }, l.t);
+      });
+      setTimeout(() => {
+        simRunning = false;
+        btn.textContent = '↻ Re-Run Playbook Simulation';
+      }, 3450);
+    }
+
+    // Boot everything on load
+    window.addEventListener('DOMContentLoaded', () => {
+      initNavDots();
+      toggleShift('tessera');
+      setIntentMode('keyword');
+      validatePayload();
+      setWeightage('senior');
+      renderWorkflowNodes();
+      selectWfNode(5);
+      setCmdbTab('ref');
+      recalcRisk();
+      setOgalTab('policy');
+    });
+  </script>
+</body>
+</html>
